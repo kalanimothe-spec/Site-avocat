@@ -167,4 +167,141 @@ document.addEventListener('DOMContentLoaded', () => {
         el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
         observer.observe(el);
     });
+
+    // --- FAQ Accordion ---
+    document.querySelectorAll('.faq-question').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const item = btn.parentElement;
+            const wasActive = item.classList.contains('active');
+            // Close all others
+            item.closest('.faq-list').querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+            if (!wasActive) item.classList.add('active');
+        });
+    });
+
+    // --- Resource Filter System ---
+    document.querySelectorAll('.filters-bar button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filter = btn.dataset.filter;
+            btn.closest('.filters-bar').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.article-card').forEach(card => {
+                if (filter === 'all' || card.dataset.category === filter) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // --- Counter Animation ---
+    const counterObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const el = entry.target;
+                const text = el.textContent.trim();
+                const match = text.match(/^(\d+)/);
+                if (match) {
+                    const target = parseInt(match[1]);
+                    const suffix = text.replace(match[1], '');
+                    let current = 0;
+                    const step = Math.ceil(target / 40);
+                    const timer = setInterval(() => {
+                        current += step;
+                        if (current >= target) {
+                            current = target;
+                            clearInterval(timer);
+                        }
+                        el.textContent = current + suffix;
+                    }, 30);
+                }
+                counterObserver.unobserve(el);
+            }
+        });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.trust-bar-number').forEach(el => {
+        counterObserver.observe(el);
+    });
+
+    // --- Scroll Progress Bar ---
+    const progressBar = document.createElement('div');
+    progressBar.classList.add('scroll-progress');
+    progressBar.style.width = '0%';
+    document.body.prepend(progressBar);
+    window.addEventListener('scroll', () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = docHeight > 0 ? (scrollTop / docHeight * 100) + '%' : '0%';
+    }, { passive: true });
+
+    // --- Phone Auto-Format ---
+    document.querySelectorAll('input[type="tel"]').forEach(input => {
+        input.addEventListener('input', (e) => {
+            let v = e.target.value.replace(/\D/g, '');
+            if (v.startsWith('33')) v = '0' + v.slice(2);
+            if (v.length > 10) v = v.slice(0, 10);
+            const parts = v.match(/.{1,2}/g);
+            e.target.value = parts ? parts.join(' ') : v;
+        });
+    });
+
+    // --- Active Nav Highlighting ---
+    const navSections = document.querySelectorAll('section[id]');
+    const navObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const id = entry.target.id;
+                document.querySelectorAll('.nav-links a').forEach(a => {
+                    a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+                });
+            }
+        });
+    }, { threshold: 0.3, rootMargin: '-80px 0px -50% 0px' });
+
+    navSections.forEach(sec => navObserver.observe(sec));
+
+    // --- Multi-step Simulator Form ---
+    const simForm = document.querySelector('.sim-wrapper');
+    if (simForm) {
+        const steps = simForm.querySelectorAll('.sim-step');
+        const dots = simForm.querySelectorAll('.step-dot');
+        let currentStep = 0;
+
+        const showStep = (idx) => {
+            steps.forEach((s, i) => {
+                s.classList.toggle('active', i === idx);
+            });
+            dots.forEach((d, i) => {
+                d.classList.remove('active', 'done');
+                if (i < idx) d.classList.add('done');
+                if (i === idx) d.classList.add('active');
+            });
+            currentStep = idx;
+        };
+
+        simForm.querySelectorAll('[data-next]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (currentStep < steps.length - 1) showStep(currentStep + 1);
+            });
+        });
+
+        simForm.querySelectorAll('[data-prev]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (currentStep > 0) showStep(currentStep - 1);
+            });
+        });
+
+        // Radio card selection
+        simForm.querySelectorAll('.radio-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const group = card.closest('.sim-step');
+                group.querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                const radio = card.querySelector('input[type="radio"]');
+                if (radio) radio.checked = true;
+            });
+        });
+    }
 });
